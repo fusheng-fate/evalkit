@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "evalkit"
+version = "1.0.0"
+description = "知识驱动的评测数据集生成"
+requires-python = ">=3.10"
+dependencies = [
+    "openpyxl>=3.1",
+]
+
+[project.optional-dependencies]
+# 只有走 router / api 时才需要 FastAPI；核心逻辑不依赖它
+server = [
+    "fastapi>=0.100",
+    "uvicorn[standard]>=0.23",
+    "python-multipart>=0.0.9",
+]
+dev = [
+    "pytest>=7",
+    "httpx>=0.24",
+]
+
+[tool.setuptools.packages.find]
+include = ["evalkit*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning"]

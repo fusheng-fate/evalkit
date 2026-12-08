@@ -1,0 +1,24 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+
+.pytest_cache/
+.testtmp/
+.pytest-tmp/
+pytest-cache-files-*/
+
+# 本地/客户现场的运行产物
+data/
+*.log
+opencode-dev.log
+
+# 构建时由构建上下文提供，不进仓库
+vendor/
+
+# 本机环境残留（权限修复备份、临时探针目录），与项目无关
+.acl-recovery/
+.probe
+tmpyt31_hoj/

@@ -1,0 +1,59 @@
+# 一个镜像，两个容器。
+#
+# 关键点：api 用 network_mode 共享 opencode 的网络命名空间，
+# 所以 opencode 只绑 127.0.0.1，外部只能通过 api 的 8000 端口进来。
+#
+# 副作用要知道：**端口发布必须写在 network namespace 的属主（opencode）上**，
+# 写在 api 上会报错（ports 与 network_mode: service 不兼容）。
+# 这里只发布 8000，4096 不发布，因此外部访问不到 opencode。
+
+services:
+  opencode:
+    image: ${EVALKIT_IMAGE:-evalkit:1.0}
+    command: ["opencode-serve"]
+    mem_limit: 4g
+    volumes:
+      - taskdata:/data
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      OPENCODE_DISABLE_AUTOUPDATE: "1"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request;urllib.request.urlopen('http://127.0.0.1:4096/api/info', timeout=3)"
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+
+  api:
+    image: ${EVALKIT_IMAGE:-evalkit:1.0}
+    command: ["api"]
+    network_mode: "service:opencode"
+    depends_on:
+      opencode:
+        condition: service_healthy
+    volumes:
+      - taskdata:/data
+    environment:
+      EVALKIT_BASE_URL: http://127.0.0.1:4096
+      EVALKIT_AGENT: readonly
+      EVALKIT_GENERATE_TIMEOUT: "600"
+      # EVALKIT_MODEL: openai/qwen-max
+      # EVALKIT_KEEP_WORKSPACE: "true"   # 排障时打开
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/v1/health/ready', timeout=5)"
+      interval: 15s
+      timeout: 8s
+      retries: 3
+      start_period: 20s
+
+volumes:
+  taskdata:
